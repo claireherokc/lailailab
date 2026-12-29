@@ -51,6 +51,7 @@ export default function Home() {
     <main className="lab-shell">
       <iframe
         ref={frameRef}
+        inert={panel !== null || active !== null}
         className="core-frame"
         src="/lailai-core.html"
         title="LAILAI LAB 3D 作品环"

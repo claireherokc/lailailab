@@ -6,7 +6,45 @@
 - Additional implementation states: `work/implementation-index-desktop.png`, `work/implementation-project-desktop.png`, `work/implementation-about-desktop.png`, and `work/implementation-index-mobile.png`
 - State: rotating home view at a non-deterministic animation frame; Index, About, and project-detail overlays tested separately
 
-## Findings
+## Ring performance regression checks
+
+Use the static GitHub Pages entry point. The original visual review below describes the first release. The optimized ring keeps the same 36° arc, radius, tilt and 18-second revolution. Each of the 12 cards now moves between the two stages and uses eight strips. The ring shares five valid original JPEGs across cards.
+
+1. In a visible tab, sample the top-level page with the console snippet below during automatic rotation and while dragging. Check for 12 cards, 96 strips and frame intervals near the display refresh interval. Compare the same viewport and device scale factor.
+2. Watch a full revolution. All cards should pass in front of and behind the heading without a blank face. Rotate by dragging, then cancel a touch gesture. Dragging must never open a project.
+3. Open Index, About and a project. Run the same sample after the panel opens. The ring should report zero attribute changes. Check Next project, Escape, and rotation after closing.
+4. Turn on reduced motion during inertia. Rotation should stop immediately, and a subsequent drag should still move the ring. Restore the setting, tab to a front card, and use Enter or Space to open it.
+5. Repeat at a phone viewport and resize to landscape. Check that the ring stays centered and that the selected project matches the tapped card.
+
+```js
+(async () => {
+  const w = document.querySelector(".core-frame").contentWindow;
+  const doc = w.document;
+  let changes = 0;
+  const observer = new MutationObserver(records => changes += records.length);
+  observer.observe(doc.body, { attributes: true, subtree: true });
+  const times = [];
+  await new Promise(resolve => {
+    function tick(time) {
+      times.push(time);
+      if (time - times[0] < 2500) w.requestAnimationFrame(tick);
+      else resolve();
+    }
+    w.requestAnimationFrame(tick);
+  });
+  observer.disconnect();
+  const intervals = times.slice(1).map((t, i) => t - times[i]).sort((a, b) => a - b);
+  console.table({
+    cards: doc.querySelectorAll(".card").length,
+    strips: doc.querySelectorAll(".slice").length,
+    changes,
+    fps: (1000 * intervals.length / (times.at(-1) - times[0])).toFixed(1),
+    p95ms: intervals[Math.floor(0.95 * intervals.length)].toFixed(1)
+  });
+})();
+```
+
+## Original release findings
 
 - No actionable P0/P1/P2 mismatch remains in the source home experience.
   - Fonts and typography: the embedded source document retains the original system-font stack, 900-weight headline, 72px desktop type, responsive mobile sizes, line height, letter spacing, and opacity treatment.

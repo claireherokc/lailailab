@@ -33,33 +33,41 @@
       ["Tender Type","柔软字体","Type Experiment","2024","一套关于触觉、拉伸与情绪的字体实验，让字形在阅读与图像之间自由变化。"],
       ["Field Notes","野外笔记","Publication","2023","把旅行中的声音、植物、路标与片段文字整理为可持续生长的视觉出版物。"]
     ];
+    const frame = document.querySelector(".core-frame");
     const root = document.getElementById("overlay-root");
     const esc = value => value.replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
-    function close(){ root.innerHTML = ""; }
+    function setOverlay(html){
+      root.innerHTML = html;
+      frame.toggleAttribute("inert", Boolean(html));
+      root.querySelector(".panel-header button")?.focus({preventScroll:true});
+    }
     function header(label){ return `<header class="panel-header"><span>(${label})</span><button data-close>Close ×</button></header>`; }
     function showProject(index){
       const p = projects[index];
-      root.innerHTML = `<div class="project-layer" role="dialog" aria-modal="true" aria-labelledby="project-title"><button class="panel-backdrop" data-close aria-label="关闭作品详情"></button><article class="project-sheet">${header(`${String(index+1).padStart(2,"0")} / ${projects.length}`)}<div class="project-heading"><span>${esc(p[2])}<br>${esc(p[3])}</span><h1 id="project-title">${esc(p[0])}</h1><p>${esc(p[1])}</p></div><div class="project-footer"><p>${esc(p[4])}</p><button data-next="${(index+1)%projects.length}">Next project →</button></div></article></div>`;
+      setOverlay(`<div class="project-layer" role="dialog" aria-modal="true" aria-labelledby="project-title"><button class="panel-backdrop" data-close aria-label="关闭作品详情"></button><article class="project-sheet">${header(`${String(index+1).padStart(2,"0")} / ${projects.length}`)}<div class="project-heading"><span>${esc(p[2])}<br>${esc(p[3])}</span><h1 id="project-title">${esc(p[0])}</h1><p>${esc(p[1])}</p></div><div class="project-footer"><p>${esc(p[4])}</p><button data-next="${(index+1)%projects.length}">Next project →</button></div></article></div>`);
     }
     function showIndex(){
       const rows = projects.map((p,i)=>`<button data-project="${i}"><span>${String(i+1).padStart(2,"0")}</span><b>${esc(p[0])}</b><i>${esc(p[2])}</i><em>${esc(p[3])}</em></button>`).join("");
-      root.innerHTML = `<div class="panel-layer" role="dialog" aria-modal="true" aria-labelledby="index-title"><button class="panel-backdrop" data-close aria-label="关闭面板"></button><section class="lab-panel">${header("Selected Works")}<h1 id="index-title">WORK<br>INDEX</h1><div class="work-list">${rows}</div></section></div>`;
+      setOverlay(`<div class="panel-layer" role="dialog" aria-modal="true" aria-labelledby="index-title"><button class="panel-backdrop" data-close aria-label="关闭面板"></button><section class="lab-panel">${header("Selected Works")}<h1 id="index-title">WORK<br>INDEX</h1><div class="work-list">${rows}</div></section></div>`);
     }
     function showAbout(){
-      root.innerHTML = `<div class="panel-layer" role="dialog" aria-modal="true" aria-labelledby="about-title"><button class="panel-backdrop" data-close aria-label="关闭面板"></button><section class="lab-panel about-panel">${header("About")}<h1 id="about-title">IDEAS<br>MADE<br>VISIBLE.</h1><div class="about-copy"><p>莱莱是一位关注品牌、视觉与数字体验的独立设计师。LAILAI LAB 收集商业合作，也保留尚未被定义的个人练习。</p><dl><div><dt>Services</dt><dd>Creative direction<br>Brand identity<br>Digital experience<br>Editorial & campaign</dd></div><div><dt>Contact</dt><dd><a href="mailto:hello@lailailab.studio">hello@lailailab.studio</a><br>Based in China<br>Working worldwide</dd></div></dl></div></section></div>`;
+      setOverlay(`<div class="panel-layer" role="dialog" aria-modal="true" aria-labelledby="about-title"><button class="panel-backdrop" data-close aria-label="关闭面板"></button><section class="lab-panel about-panel">${header("About")}<h1 id="about-title">IDEAS<br>MADE<br>VISIBLE.</h1><div class="about-copy"><p>莱莱是一位关注品牌、视觉与数字体验的独立设计师。LAILAI LAB 收集商业合作，也保留尚未被定义的个人练习。</p><dl><div><dt>Services</dt><dd>Creative direction<br>Brand identity<br>Digital experience<br>Editorial & campaign</dd></div><div><dt>Contact</dt><dd><a href="mailto:hello@lailailab.studio">hello@lailailab.studio</a><br>Based in China<br>Working worldwide</dd></div></dl></div></section></div>`);
     }
     document.addEventListener("click", event => {
       const target = event.target.closest("button"); if(!target) return;
-      if(target.dataset.close !== undefined) close();
+      if(target.dataset.close !== undefined) setOverlay("");
       if(target.dataset.open === "index") showIndex();
       if(target.dataset.open === "about") showAbout();
       if(target.dataset.project !== undefined) showProject(Number(target.dataset.project));
       if(target.dataset.next !== undefined) showProject(Number(target.dataset.next));
     });
     window.addEventListener("message", event => {
-      if(event.origin === location.origin && event.data?.type === "lailai:open-project") showProject(Number(event.data.index));
+      if(event.origin !== location.origin || event.source !== frame.contentWindow || frame.hasAttribute("inert")) return;
+      if(event.data?.type !== "lailai:open-project") return;
+      const index = Number(event.data.index);
+      if(Number.isInteger(index) && projects[index]) showProject(index);
     });
-    window.addEventListener("keydown", event => { if(event.key === "Escape") close(); });
+    window.addEventListener("keydown", event => { if(event.key === "Escape") setOverlay(""); });
   </script>
 </body>
 </html>
